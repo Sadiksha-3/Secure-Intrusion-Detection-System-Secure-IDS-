@@ -1,0 +1,62 @@
+[
+  {
+    "timestamp": 1769971184,
+    "nonce": "c6cf72da-9492-4951-b0ac-71efd0b226b5",
+    "event": {
+      "timestamp": 1769971184,
+      "ip": "192.168.1.10",
+      "type": "brute_force",
+      "message": "Brute force attack detected from 192.168.1.10"
+    }
+  },
+  {
+    "timestamp": 1769972033,
+    "nonce": "7b8472a7-6aba-4bff-8c7b-ca4147716b4f",
+    "event": {
+      "timestamp": 1769972033,
+      "ip": "192.168.1.10",
+      "type": "brute_force",
+      "message": "Brute force attack detected from 192.168.1.10"
+    }
+  },
+  {
+    "timestamp": 1769972039,
+    "nonce": "e87a351a-61ce-43ea-a643-ddbefd0323fb",
+    "event": {
+      "timestamp": 1769972039,
+      "ip": "192.168.1.10",
+      "type": "brute_force",
+      "message": "Brute force attack detected from 192.168.1.10"
+    }
+  },
+  {
+    "timestamp": 1769973815,
+    "nonce": "18fd3230-cb0e-40bc-aafb-088593541f73",
+    "event": {
+      "timestamp": 1769973815,
+      "ip": "192.168.1.10",
+      "type": "brute_force",
+      "message": "Brute force attack detected from 192.168.1.10"
+    }
+  },
+  {
+    "timestamp": 1769973819,
+    "nonce": "280d07ca-feec-4f3c-9a2b-48ca41d10236",
+    "event": {
+      "timestamp": 1769973819,
+      "ip": "192.168.1.10",
+      "type": "brute_force",
+      "message": "Brute force attack detected from 192.168.1.10"
+    }
+  },
+  {
+    "timestamp": 1769973824,
+    "nonce": "68ddb2e9-caca-48bc-ba82-d9101c74b546",
+    "event": {
+      "timestamp": 1769973824,
+      "ip": "192.168.1.10",
+      "type": "brute_force",
+      "message": "Brute force attack detected from 192.168.1.10"
+    }
+  }
+]
