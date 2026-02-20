@@ -17,6 +17,7 @@ class DetectionEngine:
         thread = threading.Thread(target=self.run)
         thread.daemon = True
         thread.start()
+    
 
     def run(self):
         while self.running:

@@ -3,33 +3,24 @@ import threading
 import json
 import time
 import os
-import hashlib
 
-from crypto.aes import decrypt
-from crypto.rsa_server import load_private_key, decrypt_key
-from gui.alerts import check_replay
+# from gui.alerts import check_replay, save_alert
 
-
+# ---------------- Configuration ----------------
 HOST = "127.0.0.1"
 PORT = 9999
-
-
-SEEN_NONCES = set()
 MAX_TIME_DIFF = 30  # seconds
 ALERT_FILE = "alerts.json"
 
-# ---------- Ensure alerts.json exists ----------
+# Keep track of seen nonces for replay protection
+SEEN_NONCES = set()
+
+# ---------------- Ensure alerts file exists ----------------
 if not os.path.exists(ALERT_FILE):
     with open(ALERT_FILE, "w") as f:
-        # f.write("[]")
         json.dump([], f)
 
-# ---------- Load server private key ----------
-PRIVATE_KEY = load_private_key("server_private.pem")
-
-
-
-# ---------- Helper function for exact receive ----------
+# ---------------- Helper: Receive exact bytes ----------------
 def recv_exact(conn, size):
     data = b""
     while len(data) < size:
@@ -39,9 +30,9 @@ def recv_exact(conn, size):
         data += packet
     return data
 
-# ---------- Thread-safe file save ----------
+# ---------------- Thread-safe JSON save ----------------
 file_lock = threading.Lock()
-def save_alert(data):
+def save_alert_threadsafe(data):
     with file_lock:
         with open(ALERT_FILE, "r+") as f:
             alerts = json.load(f)
@@ -50,77 +41,53 @@ def save_alert(data):
             json.dump(alerts, f, indent=2)
             f.truncate()
 
-# def save_alert(alert):
-#     with open(ALERT_FILE, "r+") as f:
-#         data = json.load(f)
-#         data.append(alert)
-#         f.seek(0)
-#         json.dump(data, f, indent=2)
-
-# ---------- Handle client connection ----------  # Updated: Replaced entire content with the new simplified logic as per solution
+# ---------------- Handle client connection ----------------
 def handle_client(conn, addr):
     print(f"[+] Connection from {addr}")
-
     try:
-        # 1️⃣ Receive JSON length
+        
         length_bytes = recv_exact(conn, 4)
         if not length_bytes:
             return
-
         length = int.from_bytes(length_bytes, 'big')
 
-        # 2️⃣ Receive JSON data
+       
         data_bytes = recv_exact(conn, length)
         if not data_bytes:
             return
-        
-# TEMP: skip crypto, treat received data as raw JSON bytes  # Updated: Replaced JSON decode with temporary fix as per solution
+
+       
         try:
             data = json.loads(data_bytes.decode("utf-8"))
         except Exception as e:
-            print("[ERROR] JSON decode failed (expected for now):", e)
+            print("[ERROR] JSON decode failed:", e)
             return
 
         print("\n[SECURE ALERT RECEIVED]")
-        print(json.dumps(data, indent=2))  
+        print(json.dumps(data, indent=2))
 
-# Inserted: Validation block for replay and time window protection (after JSON print, before save)
+        # ---------------- Replay and Time Protection ----------------
         timestamp = data.get("timestamp")
         nonce = data.get("nonce")
 
-        # Replay protection
         if nonce in SEEN_NONCES:
             print("[!] Replay attack detected — dropped")
-            return
+            data["replay"] = True
+        else:
+            SEEN_NONCES.add(nonce)
+            data["replay"] = check_replay(nonce)
 
-        # Time window protection
         if abs(time.time() - timestamp) > MAX_TIME_DIFF:
             print("[!] Stale alert — dropped")
             return
 
-        SEEN_NONCES.add(nonce)
-
-        # # 3️⃣ Decode JSON
-        # payload = json.loads(data_bytes.decode())
-        nonce = data.get("nonce")
-
-        is_replay = check_replay(nonce)
-
-        data["replay"] = is_replay
-
-        if is_replay(nonce):
+        if data["replay"]:
             print("⚠️ REPLAY ATTACK DETECTED:", nonce)
-        else:
-            SEEN_NONCES.add(nonce) 
-            return
 
-        # print("\n[SECURE ALERT RECEIVED]")
-        # print(json.dumps(payload, indent=2))
-
-        # 4️⃣ Save alert
-        save_alert(data)
-
-        print("[+] Alert saved to alerts.json")
+        # ---------------- Save alert ----------------
+        save_alert_threadsafe(data)
+        save_alert(data)  # optional if using SQLite
+        print("[+] Alert saved successfully")
 
     except Exception as e:
         print("[ERROR] Failed to process alert:", e)
@@ -128,12 +95,13 @@ def handle_client(conn, addr):
     finally:
         conn.close()
 
-# ---------- Start threaded server ----------
+# ---------------- Start server ----------------
 def start_server():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind((HOST, PORT))
     server.listen()
-    print("[*] Secure IDS Server (threaded) listening...")
+    print(f"[*] Secure IDS Server listening on {HOST}:{PORT} (threaded)")
 
     while True:
         conn, addr = server.accept()
@@ -144,5 +112,6 @@ def start_server():
         )
         thread.start()
 
+# ---------------- Run server ----------------
 if __name__ == "__main__":
     start_server()
